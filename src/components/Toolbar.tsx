@@ -8,7 +8,9 @@ import SearchBox from "./search/SearchBox";
 
 export default function Toolbar({ onOpenSettings }: { onOpenSettings: () => void }) {
   const view = useStore((s) => s.view);
+  const mapMode = useStore((s) => s.mapMode);
   const setView = useStore((s) => s.setView);
+  const setMapMode = useStore((s) => s.setMapMode);
   const focusMode = useStore((s) => s.focusMode);
   const toggleFocus = useStore((s) => s.toggleFocus);
   const aiBusy = useStore((s) => s.aiBusy);
@@ -49,6 +51,26 @@ export default function Toolbar({ onOpenSettings }: { onOpenSettings: () => void
         </div>
         <MapBar />
         <SearchBox />
+        <div className="mode-toggle">
+          <button
+            className={mapMode === "argument" ? "on" : ""}
+            onClick={() => {
+              void setMapMode("argument");
+              if (view === "learning") setView("graph");
+            }}
+          >
+            论证
+          </button>
+          <button
+            className={mapMode === "learning" ? "on" : ""}
+            onClick={() => {
+              void setMapMode("learning");
+              setView("learning");
+            }}
+          >
+            学习
+          </button>
+        </div>
         <div className="view-toggle">
           <button className={view === "graph" ? "on" : ""} onClick={() => setView("graph")}>
             画布
@@ -56,6 +78,11 @@ export default function Toolbar({ onOpenSettings }: { onOpenSettings: () => void
           <button className={view === "outline" ? "on" : ""} onClick={() => setView("outline")}>
             文本
           </button>
+          {mapMode === "learning" && (
+            <button className={view === "learning" ? "on" : ""} onClick={() => setView("learning")}>
+              学习
+            </button>
+          )}
         </div>
         <button className={`btn ghost ${focusMode ? "on" : ""}`} onClick={toggleFocus} title="只看选中节点的论证邻域">
           聚焦

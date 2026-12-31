@@ -13,6 +13,7 @@ import type {
   Evidence,
   EvidenceKind,
   GapNode,
+  LearningMapPlan,
   MapDoc,
   MapGraph,
   NodeCriticality,
@@ -29,6 +30,7 @@ import type {
 export const listMaps = () => invoke<MapDoc[]>("list_maps");
 export const createMap = (title: string) => invoke<MapDoc>("create_map", { title });
 export const renameMap = (id: string, title: string) => invoke<MapDoc>("rename_map", { id, title });
+export const setMapMeta = (id: string, meta: string) => invoke<MapDoc>("set_map_meta", { id, meta });
 export const deleteMap = (id: string) => invoke<void>("delete_map", { id });
 export const exportMap = (id: string) => invoke<string>("export_map", { id });
 export const loadGraph = (mapId: string) => invoke<MapGraph>("load_graph", { mapId });
@@ -97,6 +99,8 @@ export const generateChallenge = (
   diverse: boolean,
 ) => invoke<Challenge[]>("generate_challenge", { mapId, targetKind, targetId, diverse });
 export const scanWeakPoints = (mapId: string) => invoke<WeakPoint[]>("scan_weak_points", { mapId });
+export const generateLearningMap = (source: string) =>
+  invoke<LearningMapPlan>("generate_learning_map", { source });
 export const chatHistory = (mapId: string) => invoke<ChatMessageRow[]>("chat_history", { mapId });
 
 /// Streaming chat. `onEvent` fires for each delta and on done/error.

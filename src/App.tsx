@@ -9,6 +9,7 @@ import OutlineEditor from "@/components/outline/OutlineEditor";
 import ChatPanel from "@/components/chat/ChatPanel";
 import ChallengeInbox from "@/components/challenges/ChallengeInbox";
 import Inspector from "@/components/inspector/Inspector";
+import LearningPanel from "@/components/learning/LearningPanel";
 import StagingCards from "@/components/staging/StagingCards";
 import AiBackendModal from "@/components/settings/AiBackendModal";
 import { pendingChallenges, useStore } from "@/state/store";
@@ -18,6 +19,7 @@ type Tab = "inbox" | "inspector" | "chat";
 export default function App() {
   const init = useStore((s) => s.init);
   const view = useStore((s) => s.view);
+  const mapMode = useStore((s) => s.mapMode);
   const aiReady = useStore((s) => s.aiReady);
   const aiChecked = useStore((s) => s.aiChecked);
   const error = useStore((s) => s.error);
@@ -81,7 +83,9 @@ export default function App() {
 
       <div className="body">
         <main className="center">
-          {view === "graph" ? <GraphCanvas /> : <OutlineEditor />}
+          {view === "graph" && <GraphCanvas />}
+          {view === "outline" && <OutlineEditor />}
+          {view === "learning" && <LearningPanel />}
           {error && (
             <div className="error-banner" onClick={() => setError(null)}>
               {error} <span className="muted small">(点击关闭)</span>
@@ -92,7 +96,7 @@ export default function App() {
         <aside className="right">
           <div className="tabs">
             <button className={tab === "inbox" ? "on" : ""} onClick={() => setTab("inbox")}>
-              对抗
+              {mapMode === "learning" ? "检查" : "对抗"}
             </button>
             <button className={tab === "inspector" ? "on" : ""} onClick={() => setTab("inspector")}>
               详情

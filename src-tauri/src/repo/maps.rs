@@ -49,6 +49,16 @@ pub async fn rename(db: &Db, id: &str, title: &str) -> AppResult<Map> {
     get(db, id).await
 }
 
+pub async fn set_meta(db: &Db, id: &str, meta: &str) -> AppResult<Map> {
+    sqlx::query("UPDATE maps SET meta = ?, updated_at = ? WHERE id = ?")
+        .bind(meta)
+        .bind(now())
+        .bind(id)
+        .execute(db)
+        .await?;
+    get(db, id).await
+}
+
 pub async fn soft_delete(db: &Db, id: &str) -> AppResult<()> {
     sqlx::query("UPDATE maps SET deleted_at = ? WHERE id = ?")
         .bind(now())

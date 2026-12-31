@@ -49,6 +49,7 @@ pub fn run() {
             commands::maps::list_maps,
             commands::maps::create_map,
             commands::maps::rename_map,
+            commands::maps::set_map_meta,
             commands::maps::delete_map,
             commands::maps::export_map,
             commands::maps::load_graph,
@@ -80,6 +81,7 @@ pub fn run() {
             commands::ai::detect_gap,
             commands::ai::generate_challenge,
             commands::ai::scan_weak_points,
+            commands::ai::generate_learning_map,
             commands::ai::chat,
             commands::ai::chat_history,
             // misc

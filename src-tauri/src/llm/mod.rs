@@ -10,7 +10,7 @@ use serde::Deserialize;
 use crate::domain::MapGraph;
 use crate::error::{AppError, AppResult};
 use cli::ClaudeCli;
-use types::{GapNode, GeneratedChallenge, StreamEvent, Suggestion, WeakPoint};
+use types::{GapNode, GeneratedChallenge, LearningMapPlan, StreamEvent, Suggestion, WeakPoint};
 
 /// Pull the first balanced JSON object out of a model response (it may add prose around it).
 fn extract_json(s: &str) -> AppResult<&str> {
@@ -85,6 +85,12 @@ pub async fn scan_weak_points(
     let (system, user) = prompts::weak_points_prompt(graph);
     let text = client.complete_text(&system, &user, 1500, true).await?;
     Ok(parse::<WeakPointsWrap>(&text)?.weak_points)
+}
+
+pub async fn generate_learning_map(client: &ClaudeCli, source: &str) -> AppResult<LearningMapPlan> {
+    let (system, user) = prompts::learning_map_prompt(source);
+    let text = client.complete_text(&system, &user, 3500, true).await?;
+    parse::<LearningMapPlan>(&text)
 }
 
 /// Stream a chat turn, invoking `on_event` for each delta and on completion. `history` is

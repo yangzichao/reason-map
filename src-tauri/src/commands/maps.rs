@@ -24,6 +24,11 @@ pub async fn rename_map(state: State<'_, AppState>, id: String, title: String) -
 }
 
 #[tauri::command]
+pub async fn set_map_meta(state: State<'_, AppState>, id: String, meta: String) -> AppResult<Map> {
+    repo::maps::set_meta(&state.db, &id, &meta).await
+}
+
+#[tauri::command]
 pub async fn delete_map(state: State<'_, AppState>, id: String) -> AppResult<()> {
     repo::maps::soft_delete(&state.db, &id).await
 }

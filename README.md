@@ -1,6 +1,6 @@
 # reason-map
 
-本地论证地图工具:把不铁证如山的推理链摊到画布上,让 Claude 帮你**推进**(前向推演 / 缺口检测)和**对抗**(红队攻击),判定权始终在你手里。设计见 [`SPEC.md`](./SPEC.md)。
+本地理解地图工具:一边支持**论证模式**(把不铁证如山的推理链摊到画布上,让 Claude 帮你推进 / 缺口检测 / 红队攻击),一边支持**学习模式**(把主题或粘贴材料生成概念、定义、例子、误区、问题、练习组成的学习地图)。判定权始终在你手里。设计见 [`SPEC.md`](./SPEC.md)。
 
 ## 技术栈
 
@@ -21,6 +21,8 @@ npm run tauri dev          # 跑起来(需先装 Tauri 系统依赖)
 
 首次启动:会自动载入一张示例论证图。AI 功能需要本机装好 Claude Code 并已 `claude login`(无需在 app 内填 key);后端是否就绪可在设置(⚙)里查看。
 
+学习模式:在工具栏切到「学习」,输入一个主题或粘贴材料,点击「生成学习地图」。生成结果会作为 AI 已采纳节点落到画布,之后仍可搜索、编辑、补证据、聊天追问或切回对抗检查理解。
+
 ## 结构
 
 ```
@@ -28,7 +30,7 @@ src/                     前端(React/TS)
   types/domain.ts        与 Rust serde 对齐的类型
   lib/ipc.ts             Tauri 命令的类型化封装
   state/store.ts         zustand store
-  components/            canvas / outline / chat / challenges / inspector / staging
+  components/            canvas / outline / learning / chat / challenges / inspector / staging
 src-tauri/src/           后端(Rust)
   domain/                领域模型(enum + struct)
   db/  migrations/       SQLite 连接 + schema

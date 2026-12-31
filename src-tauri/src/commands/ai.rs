@@ -7,7 +7,7 @@ use tauri::State;
 use crate::domain::{Challenge, ChallengeTargetKind, ChatRole};
 use crate::error::AppResult;
 use crate::llm;
-use crate::llm::types::{GapNode, StreamEvent, Suggestion, WeakPoint};
+use crate::llm::types::{GapNode, LearningMapPlan, StreamEvent, Suggestion, WeakPoint};
 use crate::repo;
 use crate::repo::challenges::NewChallenge;
 use crate::state::AppState;
@@ -91,6 +91,17 @@ pub async fn scan_weak_points(
 ) -> AppResult<Vec<WeakPoint>> {
     let graph = repo::maps::graph(&state.db, &map_id).await?;
     llm::scan_weak_points(&state.llm, &graph).await
+}
+
+/// Learning mode: turn a topic or pasted material into a concept-first understanding map.
+/// The returned plan is still staging; the frontend creates the actual nodes after the
+/// user explicitly clicks the learning-mode action.
+#[tauri::command]
+pub async fn generate_learning_map(
+    state: State<'_, AppState>,
+    source: String,
+) -> AppResult<LearningMapPlan> {
+    llm::generate_learning_map(&state.llm, &source).await
 }
 
 /// Context-aware streaming chat (SPEC §7.9). Deltas stream to the frontend via `on_event`.

@@ -110,6 +110,49 @@ pub fn weak_points_prompt(graph: &MapGraph) -> (String, String) {
     (system, user)
 }
 
+pub fn learning_map_prompt(source: &str) -> (String, String) {
+    let system = "\
+You are a learning architect inside a local understanding tool. The user wants to quickly \
+understand an unfamiliar topic or source. Do NOT red-team first. Build a compact learning map \
+that turns the material into concepts, definitions, examples, misconceptions, open questions, \
+and exercises. Use concrete wording, avoid generic study advice, and make every node a \
+standalone card the user can inspect on a graph.
+
+Return ONLY a JSON object with this exact shape:
+{
+  \"title\":\"short map title\",
+  \"summary\":\"2-4 sentence orientation\",
+  \"nodes\":[
+    {
+      \"id\":\"n1\",
+      \"kind\":\"concept|definition|example|misconception|question|exercise|summary\",
+      \"title\":\"short title\",
+      \"content\":\"standalone explanation or prompt\",
+      \"whyItMatters\":\"why this helps understanding\"
+    }
+  ],
+  \"edges\":[
+    {
+      \"from\":\"n1\",
+      \"to\":\"n2\",
+      \"kind\":\"requires|explains|example_of|contrasts|tests\",
+      \"label\":\"short relation label\"
+    }
+  ],
+  \"starterQuestions\":[\"question the learner should ask next\"]
+}
+
+Constraints:
+- 8-14 nodes total.
+- Include at least one example, one misconception, one open question, and two exercises.
+- Edge direction should go from prerequisite/example/checking node to the node it helps explain.
+- If the input is only a topic, infer a practical beginner-to-intermediate learning path.
+- If the input is pasted material, preserve its actual claims and vocabulary."
+        .to_string();
+    let user = format!("SOURCE OR TOPIC:\n{source}");
+    (system, user)
+}
+
 pub fn chat_system(graph: &MapGraph, focus: &[String]) -> String {
     format!(
         "{SHARED_STANCE}\n\nThe user is chatting about the current map. Use it as context. When \

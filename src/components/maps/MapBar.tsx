@@ -10,6 +10,7 @@ type Dialog = { mode: "rename" | "delete"; id: string; title: string } | null;
 export default function MapBar() {
   const maps = useStore((s) => s.maps);
   const currentMapId = useStore((s) => s.currentMapId);
+  const mapMode = useStore((s) => s.mapMode);
   const openMap = useStore((s) => s.openMap);
   const newMap = useStore((s) => s.newMap);
   const renameMap = useStore((s) => s.renameMap);
@@ -32,7 +33,7 @@ export default function MapBar() {
           </option>
         ))}
       </select>
-      <button className="btn ghost" title="新建图" onClick={() => void newMap("Untitled")}>
+      <button className="btn ghost" title="新建图" onClick={() => void newMap("Untitled", mapMode)}>
         ＋
       </button>
       <button

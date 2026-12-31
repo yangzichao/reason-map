@@ -11,8 +11,12 @@ import type {
   ClaimNode,
   EdgeType,
   GapNode,
+  LearningEdgeKind,
+  LearningNode,
+  LearningNodeKind,
   MapDoc,
   MapGraph,
+  MapMode,
   NodeCriticality,
   NodeStatus,
   Strength,
@@ -23,6 +27,57 @@ import type {
 const LAST_MAP_KEY = "lastMapId";
 
 const STATUS_CYCLE: NodeStatus[] = ["open", "assumption", "bet", "evidenced", "fact"];
+
+const LEARNING_STATUS: Record<LearningNodeKind, NodeStatus> = {
+  concept: "open",
+  definition: "fact",
+  example: "evidenced",
+  misconception: "assumption",
+  question: "open",
+  exercise: "open",
+  summary: "evidenced",
+};
+
+const LEARNING_EDGE_TYPE: Record<LearningEdgeKind, EdgeType> = {
+  requires: "premise_of",
+  explains: "support",
+  example_of: "support",
+  contrasts: "rebut",
+  tests: "depends_on",
+};
+
+const LEARNING_KIND_LABEL: Record<LearningNodeKind, string> = {
+  concept: "概念",
+  definition: "定义",
+  example: "例子",
+  misconception: "误区",
+  question: "问题",
+  exercise: "练习",
+  summary: "摘要",
+};
+
+function parseMapMeta(meta: string): Record<string, unknown> {
+  try {
+    const parsed = JSON.parse(meta || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function mapModeFromMeta(meta: string): MapMode {
+  return parseMapMeta(meta).mode === "learning" ? "learning" : "argument";
+}
+
+function metaWithMode(meta: string, mode: MapMode): string {
+  return JSON.stringify({ ...parseMapMeta(meta), mode });
+}
+
+function learningNodeText(node: LearningNode): string {
+  const parts = [`${LEARNING_KIND_LABEL[node.kind]}: ${node.title}`, node.content.trim()];
+  if (node.whyItMatters.trim()) parts.push(`为什么重要: ${node.whyItMatters.trim()}`);
+  return parts.filter(Boolean).join("\n");
+}
 
 interface GapStaging {
   fromId: string;
@@ -38,12 +93,13 @@ interface SuggestionStaging {
 interface AppStore {
   maps: MapDoc[];
   currentMapId: string | null;
+  mapMode: MapMode;
   graph: MapGraph | null;
   criticality: Record<string, NodeCriticality>;
   circular: string[];
   selectedNodeIds: string[];
   selectedEdgeId: string | null;
-  view: "graph" | "outline";
+  view: "graph" | "outline" | "learning";
   focusMode: boolean;
   suggestions: SuggestionStaging | null;
   gaps: GapStaging | null;
@@ -61,15 +117,16 @@ interface AppStore {
   refreshAiStatus: () => Promise<void>;
   refreshMaps: () => Promise<void>;
   openMap: (id: string) => Promise<void>;
-  newMap: (title: string) => Promise<void>;
+  newMap: (title: string, mode?: MapMode) => Promise<void>;
   renameMap: (id: string, title: string) => Promise<void>;
+  setMapMode: (mode: MapMode) => Promise<void>;
   deleteMap: (id: string) => Promise<void>;
   refreshGraph: () => Promise<void>;
 
   selectNode: (id: string, additive: boolean) => void;
   selectEdge: (id: string | null) => void;
   clearSelection: () => void;
-  setView: (v: "graph" | "outline") => void;
+  setView: (v: "graph" | "outline" | "learning") => void;
   toggleFocus: () => void;
   setError: (e: string | null) => void;
 
@@ -92,6 +149,7 @@ interface AppStore {
   dismissWeakPoints: () => void;
   addNodeFromChat: (text: string) => Promise<void>;
   exportCurrentMap: () => Promise<void>;
+  generateLearningMap: (source: string) => Promise<void>;
 
   runForwardInference: () => Promise<void>;
   acceptSuggestion: (s: Suggestion) => Promise<void>;
@@ -130,6 +188,7 @@ async function withAi<T>(
 export const useStore = create<AppStore>()((set, get) => ({
   maps: [],
   currentMapId: null,
+  mapMode: "argument",
   graph: null,
   criticality: {},
   circular: [],
@@ -181,6 +240,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   openMap: async (id) => {
     set({
       currentMapId: id,
+      mapMode: "argument",
       selectedNodeIds: [],
       selectedEdgeId: null,
       suggestions: null,
@@ -193,8 +253,11 @@ export const useStore = create<AppStore>()((set, get) => ({
     await get().refreshGraph();
   },
 
-  newMap: async (title) => {
+  newMap: async (title, mode = "argument") => {
     const m = await ipc.createMap(title || "Untitled");
+    if (mode !== "argument") {
+      await ipc.setMapMeta(m.id, metaWithMode(m.meta, mode));
+    }
     await get().refreshMaps();
     await get().openMap(m.id);
   },
@@ -210,6 +273,19 @@ export const useStore = create<AppStore>()((set, get) => ({
         ? { graph: { ...s.graph, map: { ...s.graph.map, title: trimmed } } }
         : {},
     );
+  },
+
+  setMapMode: async (mode) => {
+    const id = get().currentMapId;
+    const graph = get().graph;
+    if (!id || !graph) return;
+    const meta = metaWithMode(graph.map.meta, mode);
+    const updated = await ipc.setMapMeta(id, meta);
+    set((s) => ({
+      mapMode: mode,
+      graph: s.graph && s.graph.map.id === id ? { ...s.graph, map: updated } : s.graph,
+      maps: s.maps.map((m) => (m.id === id ? updated : m)),
+    }));
   },
 
   deleteMap: async (id) => {
@@ -230,7 +306,7 @@ export const useStore = create<AppStore>()((set, get) => ({
       ipc.analyzeMap(id),
       ipc.detectCircular(id),
     ]);
-    set({ graph, criticality: indexCriticality(crit), circular });
+    set({ graph, mapMode: mapModeFromMeta(graph.map.meta), criticality: indexCriticality(crit), circular });
   },
 
   selectNode: (id, additive) =>
@@ -383,6 +459,97 @@ export const useStore = create<AppStore>()((set, get) => ({
     } catch (e) {
       set({ error: String(e) });
     }
+  },
+
+  generateLearningMap: async (source) => {
+    const trimmed = source.trim();
+    if (!trimmed) {
+      set({ error: "先输入一个主题,或粘贴一段要理解的材料" });
+      return;
+    }
+    if (!get().currentMapId) {
+      await get().newMap("Learning Map", "learning");
+    } else if (get().mapMode !== "learning") {
+      await get().setMapMode("learning");
+    }
+
+    const plan = await withAi(set, "learning", () => ipc.generateLearningMap(trimmed));
+    if (!plan) return;
+
+    const mapId = get().currentMapId;
+    if (!mapId) return;
+
+    const currentGraph = get().graph;
+    const shouldRename =
+      !!plan.title.trim() &&
+      (!currentGraph || currentGraph.nodes.length === 0 || /^untitled$/i.test(currentGraph.map.title.trim()));
+
+    const nodes = [...plan.nodes];
+    if (plan.summary.trim() && !nodes.some((n) => n.kind === "summary")) {
+      nodes.unshift({
+        id: "__summary",
+        kind: "summary",
+        title: "整体理解",
+        content: plan.summary,
+        whyItMatters: "先抓住全局,再展开细节。",
+      });
+    }
+
+    const columnByKind: Record<LearningNodeKind, number> = {
+      summary: 0,
+      definition: 0,
+      concept: 1,
+      example: 2,
+      misconception: 2,
+      question: 3,
+      exercise: 3,
+    };
+    const rows = [0, 0, 0, 0];
+    const createdByTempId = new Map<string, string>();
+
+    for (const node of nodes) {
+      const col = columnByKind[node.kind] ?? 1;
+      const row = rows[col]++;
+      const created = await ipc.createNode({
+        mapId,
+        text: learningNodeText(node),
+        status: LEARNING_STATUS[node.kind] ?? "open",
+        origin: "ai_accepted",
+        x: 80 + col * 280,
+        y: 80 + row * 145,
+      });
+      createdByTempId.set(node.id, created.id);
+    }
+
+    for (const edge of plan.edges) {
+      const fromNode = createdByTempId.get(edge.from);
+      const toNode = createdByTempId.get(edge.to);
+      if (!fromNode || !toNode || fromNode === toNode) continue;
+      await ipc.createEdge({
+        mapId,
+        fromNode,
+        toNode,
+        edgeType: LEARNING_EDGE_TYPE[edge.kind] ?? "support",
+      });
+    }
+
+    if (plan.starterQuestions.length > 0) {
+      const exerciseText = [
+        "练习: 下一步检查理解",
+        ...plan.starterQuestions.slice(0, 5).map((q, i) => `${i + 1}. ${q}`),
+      ].join("\n");
+      await ipc.createNode({
+        mapId,
+        text: exerciseText,
+        status: "open",
+        origin: "ai_accepted",
+        x: 80 + 3 * 280,
+        y: 80 + rows[3] * 145,
+      });
+    }
+
+    if (shouldRename) await get().renameMap(mapId, plan.title.trim());
+    await get().refreshGraph();
   },
 
   runForwardInference: async () => {

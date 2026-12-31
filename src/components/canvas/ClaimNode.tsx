@@ -42,9 +42,11 @@ function ClaimNodeView({ data, selected }: NodeProps) {
   const isWeak = criticality?.isWeakLink;
   const openCh = criticality?.openChallenges ?? 0;
   const isAi = node.origin !== "user";
+  const learningKind = node.text.match(/^(概念|定义|例子|误区|问题|练习|摘要):/)?.[1] ?? null;
 
   const classes = [
     "claim-node",
+    learningKind ? "learning-node" : "",
     selected ? "selected" : "",
     dimmed ? "dimmed" : "",
     // Risk is always visible: bet/assumption glow on their own (SPEC §7.4), and a node that
@@ -71,6 +73,7 @@ function ClaimNodeView({ data, selected }: NodeProps) {
         >
           {meta.label}
         </button>
+        {learningKind && <span className="learning-kind">{learningKind}</span>}
         {isAi && (
           <span className="ai-mark" title="AI 来源(已接受)">
             ✦

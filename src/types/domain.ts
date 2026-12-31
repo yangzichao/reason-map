@@ -15,6 +15,16 @@ export type ChallengeKind =
 export type ChallengeStatus = "pending" | "conceded" | "rebutted" | "deferred";
 export type ChatRole = "user" | "assistant" | "system";
 export type EvidenceKind = "url" | "quote" | "data" | "file";
+export type MapMode = "argument" | "learning";
+export type LearningNodeKind =
+  | "concept"
+  | "definition"
+  | "example"
+  | "misconception"
+  | "question"
+  | "exercise"
+  | "summary";
+export type LearningEdgeKind = "requires" | "explains" | "example_of" | "contrasts" | "tests";
 
 export interface MapDoc {
   id: string;
@@ -112,6 +122,29 @@ export interface WeakPoint {
   reason: string;
 }
 
+export interface LearningNode {
+  id: string;
+  kind: LearningNodeKind;
+  title: string;
+  content: string;
+  whyItMatters: string;
+}
+
+export interface LearningEdge {
+  from: string;
+  to: string;
+  kind: LearningEdgeKind;
+  label: string;
+}
+
+export interface LearningMapPlan {
+  title: string;
+  summary: string;
+  nodes: LearningNode[];
+  edges: LearningEdge[];
+  starterQuestions: string[];
+}
+
 export type StreamEvent =
   | { type: "delta"; text: string }
   | { type: "done"; full: string }
@@ -166,4 +199,14 @@ export const ORIGIN_LABEL: Record<Origin, string> = {
   user: "我写的",
   ai_suggested: "AI 建议",
   ai_accepted: "AI(已采纳)",
+};
+
+export const LEARNING_KIND_LABEL: Record<LearningNodeKind, string> = {
+  concept: "概念",
+  definition: "定义",
+  example: "例子",
+  misconception: "误区",
+  question: "问题",
+  exercise: "练习",
+  summary: "摘要",
 };

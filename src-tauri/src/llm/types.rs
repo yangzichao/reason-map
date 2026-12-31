@@ -50,8 +50,74 @@ pub struct WeakPoint {
     pub reason: String,
 }
 
+/// A generated learning map: an explorable concept graph created from a topic or pasted source.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LearningMapPlan {
+    pub title: String,
+    #[serde(default)]
+    pub summary: String,
+    #[serde(default)]
+    pub nodes: Vec<LearningNode>,
+    #[serde(default)]
+    pub edges: Vec<LearningEdge>,
+    #[serde(default)]
+    pub starter_questions: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LearningNode {
+    pub id: String,
+    #[serde(default = "default_concept", deserialize_with = "lenient_learning_node_kind")]
+    pub kind: LearningNodeKind,
+    pub title: String,
+    pub content: String,
+    #[serde(default)]
+    pub why_it_matters: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LearningEdge {
+    pub from: String,
+    pub to: String,
+    #[serde(default = "default_explains", deserialize_with = "lenient_learning_edge_kind")]
+    pub kind: LearningEdgeKind,
+    #[serde(default)]
+    pub label: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LearningNodeKind {
+    Concept,
+    Definition,
+    Example,
+    Misconception,
+    Question,
+    Exercise,
+    Summary,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum LearningEdgeKind {
+    Requires,
+    Explains,
+    ExampleOf,
+    Contrasts,
+    Tests,
+}
+
 fn default_open() -> NodeStatus {
     NodeStatus::Open
+}
+fn default_concept() -> LearningNodeKind {
+    LearningNodeKind::Concept
+}
+fn default_explains() -> LearningEdgeKind {
+    LearningEdgeKind::Explains
 }
 
 /// Normalize a raw label: lowercase, trim, and collapse spaces/hyphens to underscores.
@@ -88,6 +154,32 @@ fn lenient_challenge_kind<'de, D: Deserializer<'de>>(d: D) -> Result<ChallengeKi
         }
         // rebuttal, rebut, refutation, counter_evidence, and any other label → rebuttal.
         _ => ChallengeKind::Rebuttal,
+    })
+}
+
+fn lenient_learning_node_kind<'de, D: Deserializer<'de>>(d: D) -> Result<LearningNodeKind, D::Error> {
+    let raw = String::deserialize(d)?;
+    Ok(match normalize(&raw).as_str() {
+        "definition" | "def" => LearningNodeKind::Definition,
+        "example" | "case" | "analogy" => LearningNodeKind::Example,
+        "misconception" | "pitfall" | "mistake" | "trap" => LearningNodeKind::Misconception,
+        "question" | "open_question" => LearningNodeKind::Question,
+        "exercise" | "quiz" | "check" | "practice" => LearningNodeKind::Exercise,
+        "summary" | "overview" => LearningNodeKind::Summary,
+        _ => LearningNodeKind::Concept,
+    })
+}
+
+fn lenient_learning_edge_kind<'de, D: Deserializer<'de>>(d: D) -> Result<LearningEdgeKind, D::Error> {
+    let raw = String::deserialize(d)?;
+    Ok(match normalize(&raw).as_str() {
+        "requires" | "prerequisite" | "depends_on" | "needs" => LearningEdgeKind::Requires,
+        "example_of" | "example" | "instance_of" => LearningEdgeKind::ExampleOf,
+        "contrasts" | "contrast" | "distinguishes" | "different_from" => {
+            LearningEdgeKind::Contrasts
+        }
+        "tests" | "checks" | "exercise_for" | "practice_for" => LearningEdgeKind::Tests,
+        _ => LearningEdgeKind::Explains,
     })
 }
 
@@ -135,5 +227,19 @@ mod tests {
         assert_eq!(bad.suggested_status, NodeStatus::Open);
         let missing: Suggestion = serde_json::from_str(r#"{"text":"t"}"#).unwrap();
         assert_eq!(missing.suggested_status, NodeStatus::Open);
+    }
+
+    #[test]
+    fn learning_plan_labels_are_lenient() {
+        let plan: LearningMapPlan = serde_json::from_str(
+            r#"{
+              "title":"T",
+              "nodes":[{"id":"n1","kind":"pitfall","title":"x","content":"y"}],
+              "edges":[{"from":"n1","to":"n2","kind":"prerequisite"}]
+            }"#,
+        )
+        .unwrap();
+        assert_eq!(plan.nodes[0].kind, LearningNodeKind::Misconception);
+        assert_eq!(plan.edges[0].kind, LearningEdgeKind::Requires);
     }
 }

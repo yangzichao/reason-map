@@ -115,6 +115,25 @@ body {
   border-radius: 7px;
   overflow: hidden;
 }
+.mode-toggle {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--panel-2);
+}
+.mode-toggle button {
+  background: transparent;
+  color: var(--muted);
+  border: none;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.mode-toggle button.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
 .view-toggle button {
   background: transparent;
   color: var(--muted);
@@ -218,6 +237,9 @@ body {
   border-style: dashed;
   border-color: var(--warn);
 }
+.claim-node.learning-node {
+  border-left: 4px solid var(--accent-2);
+}
 .claim-head {
   display: flex;
   align-items: center;
@@ -240,6 +262,15 @@ body {
 .ai-mark {
   color: var(--accent-2);
   font-size: 11px;
+}
+.learning-kind {
+  border: 1px solid var(--border);
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 600;
 }
 .challenge-badge {
   margin-left: auto;
@@ -941,4 +972,94 @@ code {
   color: var(--accent);
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+/* --- learning mode --- */
+.learning {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 280px;
+  height: 100%;
+  background: var(--bg);
+}
+.learning-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 18px;
+}
+.learning-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.learning-kicker {
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+.learning h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.25;
+}
+.learning-source {
+  flex: 1;
+  min-height: 260px;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 12px;
+  font: 13px/1.65 -apple-system, "SF Pro Text", system-ui, "PingFang SC", sans-serif;
+  resize: none;
+}
+.learning-source:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.learning-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.learning-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 12px;
+}
+.learning-example {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.learning-example:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+.learning-side {
+  border-left: 1px solid var(--border);
+  background: var(--panel);
+  padding: 18px 16px;
+}
+.learning-side-title {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+.learning-side ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+}
+.learning-side li {
+  margin-bottom: 8px;
 }
